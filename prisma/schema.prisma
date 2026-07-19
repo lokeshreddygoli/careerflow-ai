@@ -1,0 +1,97 @@
+// Prisma schema only — ready to wire a real database later.
+// Run: npx prisma generate && npx prisma db push
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  avatarUrl String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  savedJobs SavedJob[]
+  applications Application[]
+}
+
+model Company {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  logo        String?
+  banner      String?
+  description String
+  industry    String
+  employees   String?
+  website     String?
+  location    String?
+  founded     String?
+  benefits    String[]
+  culture     String?
+  color       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  jobs        Job[]
+}
+
+model Job {
+  id               String   @id @default(cuid())
+  title            String
+  companyId        String
+  company          Company  @relation(fields: [companyId], references: [id])
+  salaryMin        Int
+  salaryMax        Int
+  currency         String   @default("USD")
+  location         String
+  experience       String
+  type             String
+  skills           String[]
+  description      String
+  responsibilities String[]
+  requirements     String[]
+  benefits         String[]
+  postedAt         DateTime @default(now())
+  remote           Boolean  @default(false)
+  category         String
+  featured         Boolean  @default(false)
+  applicants       Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  savedBy          SavedJob[]
+  applications     Application[]
+
+  @@index([category])
+  @@index([companyId])
+  @@index([postedAt])
+}
+
+model SavedJob {
+  id        String   @id @default(cuid())
+  userId    String
+  jobId     String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job       Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, jobId])
+}
+
+model Application {
+  id        String   @id @default(cuid())
+  userId    String
+  jobId     String
+  status    String   @default("pending")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job       Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, jobId])
+}
